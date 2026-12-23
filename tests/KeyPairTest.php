@@ -165,15 +165,24 @@ final class KeyPairTest extends TestCase
     }
 
     /**
-     * Proves the danger the guard above exists for is real: without it, the
-     * library silently derives a key that does not match the identity.
+     * Proves the danger the guard above exists for is real: without it, older
+     * releases of the library (up to v0.3.2) silently derive a key that does
+     * not match the identity. Later releases refuse a seed that is not 32
+     * bytes, which is also safe, so either outcome passes. What must never
+     * happen is a key pair that matches.
      */
     public function testTheUnderlyingLibraryWouldSilentlyDeriveTheWrongKey(): void
     {
         $vector = Vectors::mlDsa()[0];
         $foreign = base64_decode($vector['privateKey']);
 
-        $wrong = (new \ParagonIE\PQCrypto\MLDSA65())->keyFromSeed($foreign);
+        try {
+            $wrong = (new \ParagonIE\PQCrypto\MLDSA65())->keyFromSeed($foreign);
+        } catch (\Throwable $e) {
+            // The library refused the 4032-byte key itself.
+            self::assertStringContainsStringIgnoringCase('seed', $e->getMessage());
+            return;
+        }
         $derivedPublic = base64_encode($wrong['verificationKey']->bytes());
 
         // It produced a valid-looking key pair that is NOT the identity.
