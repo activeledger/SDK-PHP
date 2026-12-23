@@ -187,7 +187,10 @@ final class CanonicalJson
         $others = [];
         foreach ($entries as $key => $item) {
             $text = (string) $key;
-            if (preg_match('/^(0|[1-9][0-9]{0,9})$/D', $text) === 1 && (int) $text <= 4294967294) {
+            // Compared as strings: (int) saturates on a 32-bit build. Equal
+            // lengths of canonical digits compare correctly with strcmp.
+            if (preg_match('/^(0|[1-9][0-9]{0,9})$/D', $text) === 1
+                && (strlen($text) < 10 || strcmp($text, '4294967294') <= 0)) {
                 $indices[$key] = $item;
             } else {
                 $others[$key] = $item;
@@ -196,6 +199,8 @@ final class CanonicalJson
         if ($indices === []) {
             return $entries;
         }
+        // SORT_NUMERIC on canonical digits of at most 10 characters: a 32-bit
+        // build compares them as floats, which are exact below 2^53.
         ksort($indices, SORT_NUMERIC);
 
         // `+` keeps both sides' keys; they cannot collide, as each key is in

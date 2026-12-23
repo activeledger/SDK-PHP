@@ -111,8 +111,8 @@ final class TransactionBuilder
 
     /**
      * Sets `$territoriality` on the envelope: the node that writes first. It
-     * is outside `$tx`, so it is not signed. A node refuses a transaction that
-     * has both this and `$tx.$leader`.
+     * is outside `$tx`, so it is not signed. The node refuses a transaction
+     * that has both this and `$tx.$leader`, so build() throws for the pair.
      */
     public function territoriality(?string $node): self
     {
@@ -156,6 +156,10 @@ final class TransactionBuilder
         }
         if ($this->leader) {
             $body['$leader'] = true;
+        }
+        // The node tests truthiness, so an empty node id is not "set".
+        if ($this->leader && $this->territoriality !== null && $this->territoriality !== '') {
+            throw new \LogicException('$tx.$leader cannot be combined with $territoriality: the node refuses the pair');
         }
 
         $message = CanonicalJson::bytes($body);

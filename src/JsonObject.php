@@ -22,8 +22,9 @@ final class JsonObject
     }
 
     /**
-     * Adds or replaces a key. A replaced key keeps its original position,
-     * because the ledger signs the order the caller wrote.
+     * Adds or replaces a key. A replaced key keeps its original position, as
+     * in JavaScript. The ledger re-stringifies the signed object; JavaScript
+     * order applies: integer-like keys first ascending, then insertion order.
      */
     public function set(string $key, mixed $value): self
     {

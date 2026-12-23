@@ -61,4 +61,12 @@ final class KeyOrderTest extends TestCase
         self::assertSame('{"2":2,"b":1}', CanonicalJson::encode($object));
         self::assertSame(['b', 2], array_keys($object->entries()));
     }
+
+    public function testTheArrayIndexLimitIsComparedAsAString(): void
+    {
+        self::assertSame(
+            '{"4294967294":1,"b":0,"4294967295":2,"10000000000":3}',
+            CanonicalJson::encode(['b' => 0, '4294967294' => 1, '4294967295' => 2, '10000000000' => 3])
+        );
+    }
 }

@@ -270,12 +270,12 @@ ascending numeric order, then every other key in insertion order, at every
 level. `['b' => 1, '2' => 2]` is signed as `{"2":2,"b":1}`, because that is
 what the ledger re-stringifies.
 
-`expire()` sets `$tx.$expire`: nodes refuse the transaction after that time,
+**Next release** (not in v2.5.0): `expire()` sets `$tx.$expire`: nodes refuse the transaction after that time,
 and sending the same signed transaction again is refused with
 `Transaction Exists` rather than run twice. Set it on anything you might
 retry. `leader()` sets `$tx.$leader` to ask for leader mode, and
-`territoriality($nodeId)` sets `$territoriality` on the envelope (not signed; a
-node refuses it together with `$leader`).
+`territoriality($nodeId)` sets `$territoriality` on the envelope (not signed; the
+node refuses it together with `$leader`, so `build()` throws for the pair).
 
 ```php
 $tx = Transaction::builder()

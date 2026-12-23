@@ -302,4 +302,18 @@ final class TransactionTest extends TestCase
         $plain = Transaction::builder()->namespace('ns')->contract('c')->input('sid', $key)->build();
         self::assertArrayNotHasKey('$territoriality', $this->decoded($plain));
     }
+
+    public function testLeaderWithTerritorialityIsRefusedAtBuild(): void
+    {
+        $key = KeyPair::generate();
+        $base = fn () => Transaction::builder()->namespace('ns')->contract('c')->input('sid', $key);
+
+        // The node tests truthiness, so an empty node id is not "set".
+        self::assertTrue($base()->leader()->territoriality('')->build()->body()['$leader']);
+        self::assertSame('node-1', $base()->leader(false)->territoriality('node-1')->build()->territoriality());
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('territoriality');
+        $base()->leader()->territoriality('node-1')->build();
+    }
 }
