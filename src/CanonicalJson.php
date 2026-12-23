@@ -19,8 +19,10 @@ namespace Activeledger;
  * JavaScript and offers no way to express an explicitly ordered object
  * distinct from a list. So this class owns the format.
  *
- * Objects are PHP associative arrays, which preserve insertion order, and
- * that order is what gets signed.
+ * Objects are PHP associative arrays, which preserve insertion order. They
+ * are written the way JavaScript writes an object: keys that are array
+ * indices ("0" to "4294967294") first in ascending numeric order, then every
+ * other key in insertion order.
  */
 final class CanonicalJson
 {
@@ -149,7 +151,7 @@ final class CanonicalJson
     {
         $out .= '{';
         $first = true;
-        foreach ($entries as $key => $item) {
+        foreach (self::jsKeyOrder($entries) as $key => $item) {
             if (!$first) {
                 $out .= ',';
             }
@@ -161,6 +163,49 @@ final class CanonicalJson
             self::write($out, $item);
         }
         $out .= '}';
+    }
+
+    /**
+     * The entries in the order `JSON.stringify` writes them.
+     *
+     * JavaScript does not write keys in insertion order: keys that are array
+     * indices come first in ascending numeric order, then every other key in
+     * insertion order (ECMA-262 OrdinaryOwnPropertyKeys). The ledger
+     * re-stringifies the `$tx` it parsed, so `{"b":1,"2":2}` has to be signed
+     * as `{"2":2,"b":1}` or it is refused as 1220.
+     *
+     * An array index is canonical decimal digits (no sign, no leading zero)
+     * of at most 2^32 - 2. PHP has already turned most of those keys into
+     * ints, so the test is on the key's string form.
+     *
+     * @param array<array-key, mixed> $entries
+     * @return array<array-key, mixed>
+     */
+    private static function jsKeyOrder(array $entries): array
+    {
+        $indices = [];
+        $others = [];
+        foreach ($entries as $key => $item) {
+            $text = (string) $key;
+            // Compared as strings: (int) saturates on a 32-bit build. Equal
+            // lengths of canonical digits compare correctly with strcmp.
+            if (preg_match('/^(0|[1-9][0-9]{0,9})$/D', $text) === 1
+                && (strlen($text) < 10 || strcmp($text, '4294967294') <= 0)) {
+                $indices[$key] = $item;
+            } else {
+                $others[$key] = $item;
+            }
+        }
+        if ($indices === []) {
+            return $entries;
+        }
+        // SORT_NUMERIC on canonical digits of at most 10 characters: a 32-bit
+        // build compares them as floats, which are exact below 2^53.
+        ksort($indices, SORT_NUMERIC);
+
+        // `+` keeps both sides' keys; they cannot collide, as each key is in
+        // exactly one of them.
+        return $indices + $others;
     }
 
     /**

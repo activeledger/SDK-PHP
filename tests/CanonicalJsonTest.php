@@ -78,8 +78,9 @@ final class CanonicalJsonTest extends TestCase
     }
 
     /**
-     * The ledger does not canonicalise key order, so the signer reproduces
-     * whatever order the caller built. These keys are not alphabetical.
+     * The ledger re-stringifies the signed object; JavaScript order applies:
+     * integer-like keys first ascending, then insertion order. These keys are
+     * not integer-like, so insertion order is kept, not alphabetical.
      */
     public function testKeyOrderIsInsertionOrderNotSorted(): void
     {

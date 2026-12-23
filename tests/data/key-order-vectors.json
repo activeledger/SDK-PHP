@@ -1,0 +1,557 @@
+{
+  "header": "Canonical object KEY ORDER for Activeledger SDKs.\n\nGenerated with node's JSON.stringify, the serialiser the ledger uses,\nby scripts/key-order-vectors.mjs. Do not hand-edit.\n\nWhat gets signed is JSON.stringify($tx), and the ledger verifies by\nre-stringifying the $tx it parsed. JSON.stringify does NOT write keys in\ninsertion order. ECMA-262 OrdinaryOwnPropertyKeys puts every array-index\nkey first, in ascending numeric order, and only then the other keys in\ninsertion order. A port that keeps pure insertion order signs different\nbytes for {\"b\":1,\"2\":2}, and the ledger rejects it as 1220\n\"Signature Incorrect\".\n\nTHE RULE, at every level of nesting (arrays keep their order):\n\n  - A key is an array index when it matches ^(0|[1-9][0-9]*)$ (ASCII\n    digits only) and its value is at most 4294967294 (2^32 - 2). Those\n    come first, ascending.\n\n  - Every other key follows in insertion order. That includes\n    \"4294967295\", \"01\", \"00\", \"-1\", \"-0\", \"1.0\", \"+1\", \" 1\",\n    \"1e3\", \"\", non-ASCII digits and 9007199254740993.\n\n`input` is written as ordered pairs because a JSON object would lose the\norder under test in most parsers: {\"object\": [[key, value], ...]} is an\nobject built by inserting the pairs in that order, {\"array\": [...]} is\nan array, and any other value is a JSON scalar. `expected` is exactly\nwhat must be emitted.",
+  "generated": "2026-12-23T00:00:00.000Z",
+  "node": "v24.19.0",
+  "vectors": [
+    {
+      "name": "mixed",
+      "input": {
+        "object": [
+          [
+            "b",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "a",
+            3
+          ],
+          [
+            "10",
+            4
+          ],
+          [
+            "1",
+            5
+          ],
+          [
+            "4294967295",
+            6
+          ],
+          [
+            "01",
+            7
+          ],
+          [
+            "-1",
+            8
+          ],
+          [
+            "nested",
+            {
+              "object": [
+                [
+                  "z",
+                  1
+                ],
+                [
+                  "3",
+                  2
+                ],
+                [
+                  "2",
+                  3
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      "expected": "{\"1\":5,\"2\":2,\"10\":4,\"b\":1,\"a\":3,\"4294967295\":6,\"01\":7,\"-1\":8,\"nested\":{\"2\":3,\"3\":2,\"z\":1}}"
+    },
+    {
+      "name": "integer-keys-only",
+      "input": {
+        "object": [
+          [
+            "10",
+            "a"
+          ],
+          [
+            "9",
+            "b"
+          ],
+          [
+            "0",
+            "c"
+          ],
+          [
+            "100",
+            "d"
+          ]
+        ]
+      },
+      "expected": "{\"0\":\"c\",\"9\":\"b\",\"10\":\"a\",\"100\":\"d\"}"
+    },
+    {
+      "name": "integer-keys-only-zero-last",
+      "input": {
+        "object": [
+          [
+            "10",
+            "a"
+          ],
+          [
+            "9",
+            "b"
+          ],
+          [
+            "100",
+            "c"
+          ],
+          [
+            "0",
+            "d"
+          ]
+        ]
+      },
+      "expected": "{\"0\":\"d\",\"9\":\"b\",\"10\":\"a\",\"100\":\"c\"}"
+    },
+    {
+      "name": "array-index-boundary",
+      "input": {
+        "object": [
+          [
+            "x",
+            0
+          ],
+          [
+            "4294967296",
+            1
+          ],
+          [
+            "4294967295",
+            2
+          ],
+          [
+            "4294967294",
+            3
+          ],
+          [
+            "4294967293",
+            4
+          ]
+        ]
+      },
+      "expected": "{\"4294967293\":4,\"4294967294\":3,\"x\":0,\"4294967296\":1,\"4294967295\":2}"
+    },
+    {
+      "name": "array-index-boundary-short",
+      "input": {
+        "object": [
+          [
+            "x",
+            1
+          ],
+          [
+            "4294967296",
+            2
+          ],
+          [
+            "4294967295",
+            3
+          ],
+          [
+            "4294967294",
+            4
+          ]
+        ]
+      },
+      "expected": "{\"4294967294\":4,\"x\":1,\"4294967296\":2,\"4294967295\":3}"
+    },
+    {
+      "name": "not-array-indices",
+      "input": {
+        "object": [
+          [
+            "z",
+            0
+          ],
+          [
+            "01",
+            1
+          ],
+          [
+            "-1",
+            2
+          ],
+          [
+            "1.5",
+            3
+          ],
+          [
+            "+1",
+            4
+          ],
+          [
+            " 1",
+            5
+          ],
+          [
+            "1e3",
+            6
+          ],
+          [
+            "",
+            7
+          ],
+          [
+            "-0",
+            8
+          ],
+          [
+            "00",
+            9
+          ],
+          [
+            "0",
+            10
+          ]
+        ]
+      },
+      "expected": "{\"0\":10,\"z\":0,\"01\":1,\"-1\":2,\"1.5\":3,\"+1\":4,\" 1\":5,\"1e3\":6,\"\":7,\"-0\":8,\"00\":9}"
+    },
+    {
+      "name": "not-array-indexes-more",
+      "input": {
+        "object": [
+          [
+            "z",
+            0
+          ],
+          [
+            "01",
+            1
+          ],
+          [
+            "00",
+            2
+          ],
+          [
+            "-0",
+            3
+          ],
+          [
+            "1.0",
+            4
+          ],
+          [
+            "1e3",
+            5
+          ],
+          [
+            "+1",
+            6
+          ],
+          [
+            " 1",
+            7
+          ],
+          [
+            "1 ",
+            8
+          ],
+          [
+            "",
+            9
+          ],
+          [
+            "٣",
+            10
+          ],
+          [
+            "9007199254740993",
+            11
+          ],
+          [
+            "0",
+            12
+          ]
+        ]
+      },
+      "expected": "{\"0\":12,\"z\":0,\"01\":1,\"00\":2,\"-0\":3,\"1.0\":4,\"1e3\":5,\"+1\":6,\" 1\":7,\"1 \":8,\"\":9,\"٣\":10,\"9007199254740993\":11}"
+    },
+    {
+      "name": "insertion-order-kept",
+      "input": {
+        "object": [
+          [
+            "zebra",
+            1
+          ],
+          [
+            "alpha",
+            2
+          ],
+          [
+            "middle",
+            3
+          ]
+        ]
+      },
+      "expected": "{\"zebra\":1,\"alpha\":2,\"middle\":3}"
+    },
+    {
+      "name": "insertion-order-kept-short",
+      "input": {
+        "object": [
+          [
+            "b",
+            1
+          ],
+          [
+            "a",
+            2
+          ],
+          [
+            "c",
+            3
+          ]
+        ]
+      },
+      "expected": "{\"b\":1,\"a\":2,\"c\":3}"
+    },
+    {
+      "name": "objects-inside-arrays",
+      "input": {
+        "object": [
+          [
+            "list",
+            {
+              "array": [
+                {
+                  "object": [
+                    [
+                      "b",
+                      1
+                    ],
+                    [
+                      "1",
+                      2
+                    ]
+                  ]
+                },
+                {
+                  "array": [
+                    {
+                      "object": [
+                        [
+                          "y",
+                          1
+                        ],
+                        [
+                          "0",
+                          2
+                        ]
+                      ]
+                    }
+                  ]
+                },
+                3
+              ]
+            }
+          ],
+          [
+            "0",
+            "first"
+          ]
+        ]
+      },
+      "expected": "{\"0\":\"first\",\"list\":[{\"1\":2,\"b\":1},[{\"0\":2,\"y\":1}],3]}"
+    },
+    {
+      "name": "inside-array",
+      "input": {
+        "array": [
+          {
+            "object": [
+              [
+                "b",
+                1
+              ],
+              [
+                "0",
+                2
+              ]
+            ]
+          },
+          3,
+          {
+            "array": [
+              {
+                "object": [
+                  [
+                    "7",
+                    "x"
+                  ],
+                  [
+                    "a",
+                    "y"
+                  ],
+                  [
+                    "5",
+                    "z"
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "[{\"0\":2,\"b\":1},3,[{\"5\":\"z\",\"7\":\"x\",\"a\":\"y\"}]]"
+    },
+    {
+      "name": "deep-nesting",
+      "input": {
+        "object": [
+          [
+            "$tx",
+            {
+              "object": [
+                [
+                  "$namespace",
+                  "default"
+                ],
+                [
+                  "$contract",
+                  "onboard"
+                ],
+                [
+                  "$i",
+                  {
+                    "object": [
+                      [
+                        "identity",
+                        {
+                          "object": [
+                            [
+                              "type",
+                              "secp256k1"
+                            ],
+                            [
+                              "balances",
+                              {
+                                "object": [
+                                  [
+                                    "2025",
+                                    10
+                                  ],
+                                  [
+                                    "2024",
+                                    5
+                                  ],
+                                  [
+                                    "note",
+                                    "x"
+                                  ]
+                                ]
+                              }
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            "$selfsign",
+            true
+          ],
+          [
+            "$sigs",
+            {
+              "object": [
+                [
+                  "identity",
+                  "sig"
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      "expected": "{\"$tx\":{\"$namespace\":\"default\",\"$contract\":\"onboard\",\"$i\":{\"identity\":{\"type\":\"secp256k1\",\"balances\":{\"2024\":5,\"2025\":10,\"note\":\"x\"}}}},\"$selfsign\":true,\"$sigs\":{\"identity\":\"sig\"}}"
+    },
+    {
+      "name": "tx-shaped",
+      "input": {
+        "object": [
+          [
+            "$tx",
+            {
+              "object": [
+                [
+                  "$namespace",
+                  "default"
+                ],
+                [
+                  "$contract",
+                  "onboard"
+                ],
+                [
+                  "$i",
+                  {
+                    "object": [
+                      [
+                        "owner",
+                        {
+                          "object": [
+                            [
+                              "type",
+                              "secp256k1"
+                            ],
+                            [
+                              "publicKey",
+                              "0x02ab"
+                            ],
+                            [
+                              "2",
+                              "second"
+                            ],
+                            [
+                              "1",
+                              "first"
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            "$selfsign",
+            true
+          ],
+          [
+            "$sigs",
+            {
+              "object": [
+                [
+                  "owner",
+                  "sig"
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      "expected": "{\"$tx\":{\"$namespace\":\"default\",\"$contract\":\"onboard\",\"$i\":{\"owner\":{\"1\":\"first\",\"2\":\"second\",\"type\":\"secp256k1\",\"publicKey\":\"0x02ab\"}}},\"$selfsign\":true,\"$sigs\":{\"owner\":\"sig\"}}"
+    },
+    {
+      "name": "empty-object",
+      "input": {
+        "object": []
+      },
+      "expected": "{}"
+    }
+  ]
+}

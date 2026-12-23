@@ -21,6 +21,7 @@ final class Transaction
         private readonly array $body,
         private readonly array $sigs,
         private readonly bool $selfSign,
+        private readonly ?string $territoriality = null,
     ) {
     }
 
@@ -41,6 +42,15 @@ final class Transaction
         return $this->selfSign;
     }
 
+    /**
+     * `$territoriality`, the node that writes first, if one was set. It is on
+     * the envelope, outside `$tx`, so it is not signed.
+     */
+    public function territoriality(): ?string
+    {
+        return $this->territoriality;
+    }
+
     /** The full envelope, as submitted. */
     public function envelope(): array
     {
@@ -48,6 +58,9 @@ final class Transaction
 
         if ($this->selfSign) {
             $envelope['$selfsign'] = true;
+        }
+        if ($this->territoriality !== null) {
+            $envelope['$territoriality'] = $this->territoriality;
         }
 
         $envelope['$sigs'] = CanonicalJson::object($this->sigs);

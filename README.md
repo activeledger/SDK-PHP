@@ -179,7 +179,7 @@ modular arithmetic and point multiplication, which is a far worse trade.
 composer require activeledger/sdk
 ```
 
-Verified: resolves `activeledger/sdk (v2.4.0)` from Packagist with
+Verified: resolves `activeledger/sdk (v2.5.0)` from Packagist with
 `paragonie/pqcrypto_compat` and `paragonie/sodium_compat`, on PHP 8.5.
 
 
@@ -264,6 +264,28 @@ $tx = Transaction::builder()
 Every signer signs the *same* bytes: the canonical form of `$tx`. `$sigs` is
 keyed by input stream id.
 
+The canonical form is `JSON.stringify`'s, including its key order: keys that
+are array indices (`"0"`, `"2"`, `"10"`, up to `"4294967294"`) come first in
+ascending numeric order, then every other key in insertion order, at every
+level. `['b' => 1, '2' => 2]` is signed as `{"2":2,"b":1}`, because that is
+what the ledger re-stringifies.
+
+**Next release** (not in v2.5.0): `expire()` sets `$tx.$expire`: nodes refuse the transaction after that time,
+and sending the same signed transaction again is refused with
+`Transaction Exists` rather than run twice. Set it on anything you might
+retry. `leader()` sets `$tx.$leader` to ask for leader mode, and
+`territoriality($nodeId)` sets `$territoriality` on the envelope (not signed; the
+node refuses it together with `$leader`, so `build()` throws for the pair).
+
+```php
+$tx = Transaction::builder()
+    ->namespace('default')
+    ->contract('mycontract')
+    ->input($streamId, $key, ['amount' => 100])
+    ->expire(new DateTimeImmutable('+5 minutes'))
+    ->build();
+```
+
 Onboarding differs in two ways that catch every port, so it has its own
 constructor — `$selfsign` is true, and `$sigs` is keyed by the `$i` label
 because no stream exists yet:
@@ -282,8 +304,13 @@ $tx->toJson();        // the full envelope, as submitted
 
 ## Reading state
 
-There is no read API. A node's storage service listens only on that node's own
-host, so reading state is a transaction like any other: name the streams in
+A node serves two read endpoints: `POST /a/stream` returns stream documents by
+id (`<id>`, `<id>:stream`, `<umid>:umid`), and `GET /a/status` reports the
+node's own state. This SDK does not wrap them; see the
+[API guide](https://activeledger.github.io/activeledger/api/). The storage
+service itself listens only on the node's own host.
+
+A contract can also read state inside a transaction: name the streams in
 `$r`, and the contract hands values back with `returnToRemote`.
 
 ```php
