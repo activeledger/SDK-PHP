@@ -255,4 +255,51 @@ final class TransactionTest extends TestCase
             base64_decode($doc['$sigs']['identity'])
         ));
     }
+
+    public function testExpireIsWrittenLikeToIsoStringAndSigned(): void
+    {
+        $key = KeyPair::generate();
+        $when = new \DateTimeImmutable('2027-01-02T03:04:05.678901+02:00');
+        $tx = Transaction::builder()
+            ->namespace('ns')
+            ->contract('c')
+            ->input('sid', $key)
+            ->expire($when)
+            ->build();
+
+        self::assertSame('2027-01-02T01:04:05.678Z', $this->decoded($tx)['$tx']['$expire']);
+        self::assertStringContainsString('"$expire":"2027-01-02T01:04:05.678Z"', $tx->signedBytes());
+        self::assertTrue($key->verify($tx->signedBytes(), base64_decode($tx->sigs()['sid'])));
+    }
+
+    public function testLeaderIsSignedAndAbsentUnlessSet(): void
+    {
+        $key = KeyPair::generate();
+        $plain = Transaction::builder()->namespace('ns')->contract('c')->input('sid', $key)->build();
+        self::assertArrayNotHasKey('$leader', $plain->body());
+
+        $tx = Transaction::builder()->namespace('ns')->contract('c')->input('sid', $key)->leader()->build();
+        self::assertTrue($this->decoded($tx)['$tx']['$leader']);
+        self::assertStringContainsString('"$leader":true', $tx->signedBytes());
+    }
+
+    public function testTerritorialityIsOnTheEnvelopeAndNotSigned(): void
+    {
+        $key = KeyPair::generate();
+        $tx = Transaction::builder()
+            ->namespace('ns')
+            ->contract('c')
+            ->input('sid', $key)
+            ->territoriality('node-1')
+            ->build();
+
+        $doc = $this->decoded($tx);
+        self::assertSame('node-1', $doc['$territoriality']);
+        self::assertSame('node-1', $tx->territoriality());
+        self::assertArrayNotHasKey('$territoriality', $doc['$tx']);
+        self::assertStringNotContainsString('territoriality', $tx->signedBytes());
+
+        $plain = Transaction::builder()->namespace('ns')->contract('c')->input('sid', $key)->build();
+        self::assertArrayNotHasKey('$territoriality', $this->decoded($plain));
+    }
 }
