@@ -315,7 +315,7 @@ final class TransactionTest extends TestCase
         $key = KeyPair::generate();
         $base = fn () => Transaction::builder()->namespace('ns')->contract('c');
 
-        foreach ([5, null, true, ['a']] as $stream) {
+        foreach ([5, true, ['a']] as $stream) {
             foreach ([
                 '$i' => $base()->input('label', $key, ['$stream' => $stream]),
                 '$o' => $base()->input('sid', $key)->output('label', ['$stream' => $stream]),
@@ -332,6 +332,10 @@ final class TransactionTest extends TestCase
         $tx = $base()->input('label', $key, ['$stream' => 'sid'])->output('to', ['$stream' => 'other'])->build();
         self::assertSame('sid', $tx->body()['$i']['label']['$stream']);
         self::assertSame('other', $tx->body()['$o']['to']['$stream']);
+
+        // The node treats null as not set, so it is written as given.
+        $tx = $base()->input('sid', $key, ['$stream' => null])->build();
+        self::assertStringContainsString('"$i":{"sid":{"$stream":null}}', $tx->signedBytes());
     }
 
     public function testLeaderWithTerritorialityIsRefusedAtBuild(): void

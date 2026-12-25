@@ -139,7 +139,8 @@ final class TransactionBuilder
         }
         foreach (['$i' => $this->inputs, '$o' => $this->outputs] as $section => $streams) {
             foreach ($streams as $label => $payload) {
-                if (is_array($payload) && array_key_exists('$stream', $payload) && !is_string($payload['$stream'])) {
+                // The node treats a null $stream as not set.
+                if (is_array($payload) && isset($payload['$stream']) && !is_string($payload['$stream'])) {
                     throw new \LogicException("\$stream in $section \"$label\" must be a string");
                 }
             }

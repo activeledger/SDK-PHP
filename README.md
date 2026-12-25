@@ -307,10 +307,11 @@ $tx = Transaction::onboard($key);
 **Next release** (not in v2.5.1):
 
 - `build()` requires a contract that is not empty, and any `$stream` given in
-  an input or output payload must be a string.
+  an input or output payload must be a string (`null` counts as not set).
 - An integer must be exact as a JavaScript number, because that is how the
   ledger holds it. Every integer up to 2^53 is. A larger one that is not, such
   as `9007199254740993`, throws `CanonicalJsonException`: send it as a string.
+  Send .NET ticks or nanoseconds as a string.
 
 To inspect exactly what was signed — the fastest way to diagnose a rejected
 signature:
