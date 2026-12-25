@@ -32,6 +32,19 @@ final class SecretHandlingTest extends TestCase
         }
     }
 
+    public function testDebugOutputOfAVerifyOnlyKeySaysItCannotSign(): void
+    {
+        $ml = KeyPair::fromPublicKeyBase64(KeyPair::generate()->publicKey());
+        $secp = Secp256k1KeyPair::fromPublicKey(Secp256k1KeyPair::generate()->publicKey());
+
+        foreach ([$ml, $secp] as $key) {
+            self::assertSame(
+                ['keyType' => $key->keyType()->value, 'publicKey' => $key->publicKey(), 'canSign' => false],
+                $key->__debugInfo()
+            );
+        }
+    }
+
     /** By name, so this runs on PHP 8.1 too, where the attribute has no effect. */
     #[DataProvider('secretParameters')]
     public function testSecretParametersAreMarkedSensitive(string $class, string $method, string $parameter): void
@@ -53,18 +66,26 @@ final class SecretHandlingTest extends TestCase
             [KeyPair::class, '__construct', 'seed'],
             [KeyPair::class, 'fromSeed', 'seed'],
             [KeyPair::class, 'fromSeedBase64', 'seedBase64'],
+            [KeyPair::class, 'guardSeed', 'seed'],
+            [KeyPair::class, 'decode', 'value'],
             [KeyPair::class, 'fromPhrase', 'phrase'],
             [KeyPair::class, 'fromPhrase', 'passphrase'],
             [RecoveryPhrase::class, 'toSeed', 'phrase'],
             [RecoveryPhrase::class, 'toSeed', 'passphrase'],
             [RecoveryPhrase::class, 'deriveSeed', 'bip39Seed'],
             [RecoveryPhrase::class, 'validate', 'phrase'],
+            [RecoveryPhrase::class, 'normaliseUtf8', 'value'],
             [Secp256k1KeyPair::class, '__construct', 'privateRaw'],
             [Secp256k1KeyPair::class, 'fromSeed', 'seed'],
             [Secp256k1KeyPair::class, 'fromKeys', 'privateKey'],
             [Secp256k1KeyPair::class, 'fromPhrase', 'phrase'],
             [Secp256k1KeyPair::class, 'fromPhrase', 'passphrase'],
             [Secp256k1KeyPair::class, 'fromLegacyPhrase', 'phrase'],
+            [Secp256k1KeyPair::class, 'sec1PrivateKeyPem', 'scalar'],
+            [Secp256k1KeyPair::class, 'compare', 'a'],
+            [Secp256k1KeyPair::class, 'pem', 'der'],
+            [Secp256k1KeyPair::class, 'pad', 'value'],
+            [Secp256k1KeyPair::class, 'decodeHex', 'value'],
         ];
     }
 }

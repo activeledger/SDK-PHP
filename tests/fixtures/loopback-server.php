@@ -17,6 +17,7 @@ declare(strict_types=1);
  *   /plain/<code>    <code>, a non-JSON body
  *   /redirect        307 to /committed
  *   /large           200, an endless body, until the client closes
+ *   /size/<bytes>    200, a body of that many spaces
  *   /close           accepts the connection and closes it without replying
  *   /hang            reads the request and never replies
  *   /sse             200 event stream: two events, then the connection closes
@@ -184,6 +185,11 @@ function respond($socket, array $request, ?array &$last, array &$held): void
 
     if ($path === '/rejected') {
         send($socket, 200, 'application/json', '{"$summary":{"errors":["1220 : Signature Incorrect"]}}');
+        return;
+    }
+
+    if (preg_match('#^/size/(\d+)$#', $path, $m)) {
+        send($socket, 200, 'application/json', str_repeat(' ', (int) $m[1]));
         return;
     }
 

@@ -117,6 +117,18 @@ final class ClientTransportTest extends TestCase
         $this->client('/large')->submitRaw('{}');
     }
 
+    public function testAReplyOfExactlyTheLimitIsReadInFull(): void
+    {
+        self::assertSame(33554432, strlen($this->client('/size/33554432')->submitRaw('{}')->raw()));
+    }
+
+    public function testAReplyOneByteOverTheLimitIsRefused(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('larger than the 33554432 byte limit');
+        $this->client('/size/33554433')->submitRaw('{}');
+    }
+
     public function testAnErrorStatusWithALedgerErrorBodyStillSurfacesTheErrors(): void
     {
         $response = $this->client('/status/503')->submitRaw('{}');
