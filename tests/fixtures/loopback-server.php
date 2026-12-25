@@ -15,6 +15,8 @@ declare(strict_types=1);
  *   /rejected        200, a reply whose $summary.errors is non-empty
  *   /status/<code>   <code>, a ledger-style error body
  *   /plain/<code>    <code>, a non-JSON body
+ *   /redirect        307 to /committed
+ *   /large           200, an endless body, until the client closes
  *   /close           accepts the connection and closes it without replying
  *   /hang            reads the request and never replies
  *   /sse             200 event stream: two events, then the connection closes
@@ -157,6 +159,21 @@ function respond($socket, array $request, ?array &$last, array &$held): void
         } else {
             fclose($socket);
         }
+        return;
+    }
+
+    if ($path === '/redirect') {
+        fwrite($socket, "HTTP/1.1 307 Scripted\r\nLocation: /committed\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        fclose($socket);
+        return;
+    }
+
+    if ($path === '/large') {
+        fwrite($socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n");
+        $chunk = str_repeat(' ', 1 << 20);
+        while (@fwrite($socket, $chunk) > 0) {
+        }
+        fclose($socket);
         return;
     }
 

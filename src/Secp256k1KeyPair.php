@@ -65,7 +65,7 @@ final class Secp256k1KeyPair implements Signer
 
     private function __construct(
         private readonly string $publicRaw,
-        private readonly ?string $privateRaw,
+        #[\SensitiveParameter] private readonly ?string $privateRaw,
     ) {
     }
 
@@ -119,7 +119,7 @@ final class Secp256k1KeyPair implements Signer
      *
      * @throws \InvalidArgumentException if the seed is not a usable scalar
      */
-    public static function fromSeed(string $seed, bool $compressed = true): self
+    public static function fromSeed(#[\SensitiveParameter] string $seed, bool $compressed = true): self
     {
         if (strlen($seed) !== self::PRIVATE_KEY_SIZE) {
             throw new \InvalidArgumentException(sprintf(
@@ -165,8 +165,8 @@ final class Secp256k1KeyPair implements Signer
      * @throws \InvalidArgumentException if the phrase is not a valid mnemonic
      */
     public static function fromPhrase(
-        string $phrase,
-        string $passphrase = '',
+        #[\SensitiveParameter] string $phrase,
+        #[\SensitiveParameter] string $passphrase = '',
         bool $compressed = true
     ): self {
         return self::fromSeed(
@@ -184,7 +184,7 @@ final class Secp256k1KeyPair implements Signer
      *
      * @throws \InvalidArgumentException
      */
-    public static function fromLegacyPhrase(string $phrase, bool $compressed = true): self
+    public static function fromLegacyPhrase(#[\SensitiveParameter] string $phrase, bool $compressed = true): self
     {
         // Deliberately not validated as a mnemonic: the legacy scheme hashes
         // the string as given and never consulted the wordlist, so rejecting
@@ -200,7 +200,7 @@ final class Secp256k1KeyPair implements Signer
      * the point when loading, which is the only scalar-to-point route this
      * extension exposes.
      */
-    private static function sec1PrivateKeyPem(string $scalar): string
+    private static function sec1PrivateKeyPem(#[\SensitiveParameter] string $scalar): string
     {
         $der = "\x30\x2e"                              // SEQUENCE, 46 bytes
             . "\x02\x01\x01"                          // version 1
@@ -222,7 +222,7 @@ final class Secp256k1KeyPair implements Signer
     }
 
     /** Restores a signing key pair from stored key material. */
-    public static function fromKeys(string $publicKey, string $privateKey): self
+    public static function fromKeys(string $publicKey, #[\SensitiveParameter] string $privateKey): self
     {
         $public = self::decodeHex($publicKey, 'public');
         self::checkPublic($public);
@@ -250,6 +250,20 @@ final class Secp256k1KeyPair implements Signer
     }
 
     // -- accessors --------------------------------------------------------
+
+    /**
+     * What var_dump() and print_r() show: the public half only.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [
+            'keyType' => $this->keyType()->value,
+            'publicKey' => $this->publicKey(),
+            'canSign' => $this->canSign(),
+        ];
+    }
 
     public function keyType(): KeyType
     {
@@ -470,7 +484,7 @@ final class Secp256k1KeyPair implements Signer
     }
 
     /** Big-endian comparison of two equal-length byte strings. */
-    private static function compare(string $a, string $b): int
+    private static function compare(#[\SensitiveParameter] string $a, string $b): int
     {
         return strcmp($a, $b);
     }
@@ -519,7 +533,7 @@ final class Secp256k1KeyPair implements Signer
         );
     }
 
-    private static function pem(string $label, string $der): string
+    private static function pem(string $label, #[\SensitiveParameter] string $der): string
     {
         return "-----BEGIN $label-----\n"
             . chunk_split(base64_encode($der), 64, "\n")
@@ -542,7 +556,7 @@ final class Secp256k1KeyPair implements Signer
     }
 
     /** Left-pads a big-endian value to 32 bytes. */
-    private static function pad(string $value): string
+    private static function pad(#[\SensitiveParameter] string $value): string
     {
         $value = ltrim($value, "\0");
 
@@ -556,7 +570,7 @@ final class Secp256k1KeyPair implements Signer
      * ledger stores, and a hex string without it can decode as base64 into
      * plausible-looking bytes of the wrong length.
      */
-    private static function decodeHex(string $value, string $role): string
+    private static function decodeHex(#[\SensitiveParameter] string $value, string $role): string
     {
         if (!str_starts_with($value, '0x')) {
             throw new \InvalidArgumentException(

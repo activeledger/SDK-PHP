@@ -220,6 +220,10 @@ if (!$response->committed()) {
 }
 ```
 
+**Next release** (not in v2.5.1): the client URL must be the node's own URL,
+because redirects are not followed: a 3xx reply is a response that is not
+committed. A reply may be up to 32 MiB; a larger one throws `RuntimeException`.
+
 Restoring that identity on a later request:
 
 ```php
@@ -239,6 +243,12 @@ $key->canSign();           // true
 $verifier = KeyPair::fromPublicKeyBase64($publicKey);
 $verifier->verify($message, $signature);   // bool
 ```
+
+**Next release** (not in v2.5.1): `var_dump()` and `print_r()` of a key pair
+show its type and public key only. Parameters that take a seed, private key or
+recovery phrase are marked `#[\SensitiveParameter]`, which PHP 8.2 and later
+apply to stack traces. A phrase with an unknown word is refused with the
+word's position.
 
 **Signing is hedged**, not deterministic: fresh entropy goes into every
 signature, so signing the same message twice produces different bytes. This
@@ -293,6 +303,14 @@ because no stream exists yet:
 ```php
 $tx = Transaction::onboard($key);
 ```
+
+**Next release** (not in v2.5.1):
+
+- `build()` requires a contract that is not empty, and any `$stream` given in
+  an input or output payload must be a string.
+- An integer must be exact as a JavaScript number, because that is how the
+  ledger holds it. Every integer up to 2^53 is. A larger one that is not, such
+  as `9007199254740993`, throws `CanonicalJsonException`: send it as a string.
 
 To inspect exactly what was signed — the fastest way to diagnose a rejected
 signature:

@@ -100,6 +100,23 @@ final class ClientTransportTest extends TestCase
         self::assertSame($body, self::$server->lastRequest()['body']);
     }
 
+    public function testARedirectIsReportedAndNotFollowed(): void
+    {
+        $response = $this->client('/redirect')->submitRaw('{}');
+
+        self::assertFalse($response->committed());
+        self::assertContains('HTTP status 307', $response->errors());
+        // The server saw the submission only, not a request to the target.
+        self::assertSame('/redirect/', self::$server->lastRequest()['path']);
+    }
+
+    public function testAReplyLargerThanTheLimitIsRefused(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('larger than the 33554432 byte limit');
+        $this->client('/large')->submitRaw('{}');
+    }
+
     public function testAnErrorStatusWithALedgerErrorBodyStillSurfacesTheErrors(): void
     {
         $response = $this->client('/status/503')->submitRaw('{}');

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Activeledger\Tests;
 
 use Activeledger\CanonicalJson;
+use Activeledger\CanonicalJsonException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -74,12 +76,40 @@ final class NumberTest extends TestCase
         self::assertSame('{"n":0}', CanonicalJson::encode(['n' => -0.0]));
     }
 
-    public function testIntegersBeyondTwoToThe53TakeDoublePrecision(): void
+    /**
+     * JavaScript has no integer type, so the ledger holds every number as a
+     * double. An integer a double cannot hold is refused.
+     */
+    #[DataProvider('inexactIntegers')]
+    public function testAnIntegerThatIsNotExactAsADoubleIsRefused(int $value): void
     {
-        // JavaScript has no integer type, so the ledger parses this into a
-        // double whatever is sent. Signing the unrounded value gives a
-        // signature it cannot verify.
-        self::assertSame('{"n":9007199254740992}', CanonicalJson::encode(['n' => 9007199254740993]));
+        $this->expectException(CanonicalJsonException::class);
+        $this->expectExceptionMessage("$value cannot be represented exactly");
+        CanonicalJson::encode(['nested' => [['n' => $value]]]);
+    }
+
+    /** @return array<string, array{int}> */
+    public static function inexactIntegers(): array
+    {
+        return [
+            '2^53 + 1' => [9007199254740993],
+            '-(2^53 + 1)' => [-9007199254740993],
+            '2^62 + 1' => [4611686018427387905],
+            'PHP_INT_MAX' => [PHP_INT_MAX],
+            'PHP_INT_MIN + 1' => [PHP_INT_MIN + 1],
+        ];
+    }
+
+    public function testAnIntegerThatIsExactAsADoubleIsWrittenAsJavaScriptWritesIt(): void
+    {
+        self::assertSame(
+            '[9007199254740991,-9007199254740991,9007199254740992,-9007199254740992,9007199254740994,'
+            . '4611686018427388000,-9223372036854776000]',
+            CanonicalJson::encode([
+                9007199254740991, -9007199254740991, 9007199254740992, -9007199254740992, 9007199254740994,
+                4611686018427387904, PHP_INT_MIN,
+            ])
+        );
     }
 
     public function testExponentHasNoLeadingZeros(): void

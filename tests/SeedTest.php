@@ -237,14 +237,14 @@ final class SeedTest extends TestCase
         RecoveryPhrase::toSeed('abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon');
     }
 
-    public function testAWordOutsideTheWordlistIsNamed(): void
+    public function testAWordOutsideTheWordlistIsReportedByPosition(): void
     {
         try {
             RecoveryPhrase::toSeed('abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon zzzz');
             self::fail('accepted a word that is not in the wordlist');
         } catch (\InvalidArgumentException $e) {
-            self::assertStringContainsString('zzzz', $e->getMessage());
-            self::assertStringContainsString('12', $e->getMessage());
+            self::assertStringContainsString('word 12 ', $e->getMessage());
+            self::assertStringNotContainsString('zzzz', $e->getMessage());
         }
     }
 
