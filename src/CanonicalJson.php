@@ -136,8 +136,10 @@ final class CanonicalJson
      * An integer as JavaScript prints it after parsing it into a double.
      *
      * JavaScript has no integer type, so the ledger holds every number as a
-     * double. An integer a double cannot hold would be stored as a different
-     * value, so it is refused; send it as a string.
+     * double. An integer is refused when a double cannot hold it exactly and
+     * JavaScript prints that double as different digits: the ledger would
+     * store a different value, so send it as a string. 1152921504606847000 is
+     * not exact, but JavaScript prints those same digits, so it is accepted.
      *
      * @throws CanonicalJsonException
      */
@@ -153,14 +155,16 @@ final class CanonicalJson
         // PHP_INT_MAX rounds up to 2**63, which does not fit back in an int,
         // so that bound is checked before casting back.
         $double = (float) $value;
-        if ($double >= 9223372036854775808.0 || (int) $double !== $value) {
+        $text = self::jsNumber($double);
+        $exact = $double < 9223372036854775808.0 && (int) $double === $value;
+        if (!$exact && $text !== (string) $value) {
             throw new CanonicalJsonException(
                 "$value cannot be represented exactly as a JavaScript number - "
                 . 'the ledger would store a different value. Send it as a string.'
             );
         }
 
-        return self::jsNumber($double);
+        return $text;
     }
 
     /**

@@ -78,10 +78,10 @@ final class NumberTest extends TestCase
 
     /**
      * JavaScript has no integer type, so the ledger holds every number as a
-     * double. An integer a double cannot hold is refused.
+     * double. An integer that would come back as different digits is refused.
      */
     #[DataProvider('inexactIntegers')]
-    public function testAnIntegerThatIsNotExactAsADoubleIsRefused(int $value): void
+    public function testAnIntegerJavaScriptWouldChangeIsRefused(int $value): void
     {
         $this->expectException(CanonicalJsonException::class);
         $this->expectExceptionMessage("$value cannot be represented exactly");
@@ -94,6 +94,8 @@ final class NumberTest extends TestCase
         return [
             '2^53 + 1' => [9007199254740993],
             '-(2^53 + 1)' => [-9007199254740993],
+            '2^60 + 1' => [1152921504606846977],
+            'next to an accepted value' => [1152921504606847001],
             '2^62 + 1' => [4611686018427387905],
             'PHP_INT_MAX' => [PHP_INT_MAX],
             'PHP_INT_MIN + 1' => [PHP_INT_MIN + 1],
@@ -110,6 +112,17 @@ final class NumberTest extends TestCase
                 4611686018427387904, PHP_INT_MIN,
             ])
         );
+    }
+
+    public function testAnIntegerJavaScriptPrintsUnchangedIsAccepted(): void
+    {
+        // Not exact as a double, but JavaScript prints the same digits.
+        self::assertSame(
+            '[1152921504606847000,-1152921504606847000]',
+            CanonicalJson::encode([1152921504606847000, -1152921504606847000])
+        );
+        // 2^60 is exact and is written as JavaScript writes it.
+        self::assertSame('[1152921504606847000]', CanonicalJson::encode([1152921504606846976]));
     }
 
     public function testExponentHasNoLeadingZeros(): void
