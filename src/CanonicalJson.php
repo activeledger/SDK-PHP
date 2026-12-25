@@ -293,6 +293,19 @@ final class CanonicalJson
             if ((float) $text === $value) {
                 break;
             }
+            // At a power of two the doubles below are closer together than
+            // those above, so the nearest decimal can miss where the next one
+            // up round-trips. A last digit of 9 would carry into a shorter
+            // decimal, which an earlier pass has already tried.
+            $last = strpos($text, 'e') - 1;
+            if ($text[$last] !== '9') {
+                $up = $text;
+                $up[$last] = (string) ((int) $text[$last] + 1);
+                if ((float) $up === $value) {
+                    $text = $up;
+                    break;
+                }
+            }
         }
 
         [$mantissa, $exponent] = explode('e', $text);

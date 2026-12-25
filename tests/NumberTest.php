@@ -125,6 +125,15 @@ final class NumberTest extends TestCase
         self::assertSame('[1152921504606847000]', CanonicalJson::encode([1152921504606846976]));
     }
 
+    /** The doubles either side of a power of two are not evenly spaced. */
+    public function testPowersOfTwoPrintTheShortestForm(): void
+    {
+        self::assertSame('5.960464477539063e-8', CanonicalJson::jsNumber(2 ** -24));
+        self::assertSame('-5.960464477539063e-8', CanonicalJson::jsNumber(-(2 ** -24)));
+        self::assertSame('6.189700196426902e+26', CanonicalJson::jsNumber(2.0 ** 89));
+        self::assertSame('7.120236347223045e-307', CanonicalJson::jsNumber(2.0 ** -1017));
+    }
+
     public function testExponentHasNoLeadingZeros(): void
     {
         self::assertSame('{"n":1e-7}', CanonicalJson::encode(['n' => 1e-7]));
