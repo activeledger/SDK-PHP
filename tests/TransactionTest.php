@@ -303,6 +303,41 @@ final class TransactionTest extends TestCase
         self::assertArrayNotHasKey('$territoriality', $this->decoded($plain));
     }
 
+    public function testAnEmptyContractIsRefusedAtBuild(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('contract is required');
+        Transaction::builder()->namespace('ns')->contract('')->input('sid', KeyPair::generate())->build();
+    }
+
+    public function testAStreamThatIsNotAStringIsRefusedAtBuild(): void
+    {
+        $key = KeyPair::generate();
+        $base = fn () => Transaction::builder()->namespace('ns')->contract('c');
+
+        foreach ([5, true, ['a']] as $stream) {
+            foreach ([
+                '$i' => $base()->input('label', $key, ['$stream' => $stream]),
+                '$o' => $base()->input('sid', $key)->output('label', ['$stream' => $stream]),
+            ] as $section => $builder) {
+                try {
+                    $builder->build();
+                    self::fail("accepted a \$stream in $section that is not a string");
+                } catch (\LogicException $e) {
+                    self::assertSame("\$stream in $section \"label\" must be a string", $e->getMessage());
+                }
+            }
+        }
+
+        $tx = $base()->input('label', $key, ['$stream' => 'sid'])->output('to', ['$stream' => 'other'])->build();
+        self::assertSame('sid', $tx->body()['$i']['label']['$stream']);
+        self::assertSame('other', $tx->body()['$o']['to']['$stream']);
+
+        // The node treats null as not set, so it is written as given.
+        $tx = $base()->input('sid', $key, ['$stream' => null])->build();
+        self::assertStringContainsString('"$i":{"sid":{"$stream":null}}', $tx->signedBytes());
+    }
+
     public function testLeaderWithTerritorialityIsRefusedAtBuild(): void
     {
         $key = KeyPair::generate();

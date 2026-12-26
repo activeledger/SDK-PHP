@@ -110,7 +110,7 @@ final class RecoveryPhraseTest extends TestCase
             self::fail('accepted a word outside the wordlist');
         } catch (\InvalidArgumentException $e) {
             self::assertSame(
-                'word 5 ("notaword") is not in the BIP-39 English wordlist',
+                'word 5 is not in the BIP-39 English wordlist',
                 $e->getMessage()
             );
         }
@@ -123,7 +123,7 @@ final class RecoveryPhraseTest extends TestCase
         $words[9] = 'wwww';
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('word 3 ("qqqq")');
+        $this->expectExceptionMessage('word 3 is');
         RecoveryPhrase::validate(implode(' ', $words));
     }
 
@@ -132,14 +132,14 @@ final class RecoveryPhraseTest extends TestCase
         // The wordlist is lower case; accepting 'Abandon' would mean the same
         // phrase in two spellings, one of which other SDKs refuse.
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('word 1 ("Abandon")');
+        $this->expectExceptionMessage('word 1 is');
         RecoveryPhrase::validate('Abandon' . substr(self::TWELVE, strlen('abandon')));
     }
 
     public function testAWordIsMatchedWholeNotByPrefix(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('word 12 ("abou")');
+        $this->expectExceptionMessage('word 12 is');
         RecoveryPhrase::validate(substr(self::TWELVE, 0, -1));
     }
 

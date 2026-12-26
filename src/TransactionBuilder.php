@@ -123,18 +123,27 @@ final class TransactionBuilder
     /**
      * Signs and returns the transaction.
      *
-     * @throws \LogicException when namespace, contract or any input is missing
+     * @throws \LogicException when namespace, contract or any input is
+     *         missing, or a `$stream` in `$i` or `$o` is not a string
      */
     public function build(): Transaction
     {
         if ($this->namespace === null) {
             throw new \LogicException('namespace is required');
         }
-        if ($this->contract === null) {
+        if ($this->contract === null || $this->contract === '') {
             throw new \LogicException('contract is required');
         }
         if ($this->signers === []) {
             throw new \LogicException('at least one input with a signing key is required');
+        }
+        foreach (['$i' => $this->inputs, '$o' => $this->outputs] as $section => $streams) {
+            foreach ($streams as $label => $payload) {
+                // The node treats a null $stream as not set.
+                if (is_array($payload) && isset($payload['$stream']) && !is_string($payload['$stream'])) {
+                    throw new \LogicException("\$stream in $section \"$label\" must be a string");
+                }
+            }
         }
 
         $body = [];

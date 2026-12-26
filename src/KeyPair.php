@@ -50,9 +50,9 @@ final class KeyPair implements Signer
     private ?string $publicKeyBase64 = null;
 
     private function __construct(
-        private readonly ?SigningKey $signingKey,
+        #[\SensitiveParameter] private readonly ?SigningKey $signingKey,
         private readonly VerificationKey $verificationKey,
-        private readonly ?string $seed,
+        #[\SensitiveParameter] private readonly ?string $seed,
     ) {
     }
 
@@ -67,7 +67,7 @@ final class KeyPair implements Signer
      *
      * @throws \InvalidArgumentException if the seed is not exactly 32 bytes
      */
-    public static function fromSeed(string $seed): self
+    public static function fromSeed(#[\SensitiveParameter] string $seed): self
     {
         self::guardSeed($seed);
 
@@ -86,7 +86,10 @@ final class KeyPair implements Signer
      *
      * @throws \InvalidArgumentException if the phrase is not a valid mnemonic
      */
-    public static function fromPhrase(string $phrase, string $passphrase = ''): self
+    public static function fromPhrase(
+        #[\SensitiveParameter] string $phrase,
+        #[\SensitiveParameter] string $passphrase = ''
+    ): self
     {
         return self::fromSeed(
             RecoveryPhrase::deriveSeed(KeyType::MlDsa65, RecoveryPhrase::toSeed($phrase, $passphrase))
@@ -98,7 +101,7 @@ final class KeyPair implements Signer
      *
      * @throws \InvalidArgumentException
      */
-    public static function fromSeedBase64(string $seedBase64): self
+    public static function fromSeedBase64(#[\SensitiveParameter] string $seedBase64): self
     {
         return self::fromSeed(self::decode($seedBase64, 'seed'));
     }
@@ -121,6 +124,20 @@ final class KeyPair implements Signer
         }
 
         return new self(null, VerificationKey::fromBytes($bytes), null);
+    }
+
+    /**
+     * What var_dump() and print_r() show: the public half only.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [
+            'keyType' => $this->keyType()->value,
+            'publicKey' => $this->publicKey(),
+            'canSign' => $this->canSign(),
+        ];
     }
 
     public function keyType(): KeyType
@@ -208,7 +225,7 @@ final class KeyPair implements Signer
     /**
      * @throws \InvalidArgumentException
      */
-    private static function guardSeed(string $seed): void
+    private static function guardSeed(#[\SensitiveParameter] string $seed): void
     {
         if (strlen($seed) === self::SEED_SIZE) {
             return;
@@ -240,7 +257,7 @@ final class KeyPair implements Signer
     /**
      * @throws \InvalidArgumentException
      */
-    private static function decode(string $value, string $role): string
+    private static function decode(#[\SensitiveParameter] string $value, string $role): string
     {
         $bytes = base64_decode($value, true);
 

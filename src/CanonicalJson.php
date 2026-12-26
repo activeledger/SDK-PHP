@@ -93,18 +93,7 @@ final class CanonicalJson
             return;
         }
         if (is_int($value)) {
-            // Through the float path because JavaScript has no integer type.
-            // An int beyond 2**53 loses precision here exactly as it would in
-            // a browser: the ledger parses the JSON into a double either way,
-            // so signing the unrounded value gives a signature it cannot
-            // verify.
-            //
-            // Within 2**53 every integer is exact as a double and JavaScript
-            // prints it as plain digits, so skip the shortest-round-trip
-            // search that jsNumber() needs for fractions.
-            $out .= $value > -9007199254740992 && $value < 9007199254740992
-                ? (string) $value
-                : self::jsNumber((float) $value);
+            $out .= self::jsInteger($value);
             return;
         }
         if (is_float($value)) {
@@ -141,6 +130,41 @@ final class CanonicalJson
             'Cannot serialise ' . get_debug_type($value) . '. Build the structure explicitly: '
             . 'what gets signed is these exact bytes, so an inferred conversion would be a silent risk.'
         );
+    }
+
+    /**
+     * An integer as JavaScript prints it after parsing it into a double.
+     *
+     * JavaScript has no integer type, so the ledger holds every number as a
+     * double. An integer is refused when a double cannot hold it exactly and
+     * JavaScript prints that double as different digits: the ledger would
+     * store a different value, so send it as a string. 1152921504606847000 is
+     * not exact, but JavaScript prints those same digits, so it is accepted.
+     *
+     * @throws CanonicalJsonException
+     */
+    private static function jsInteger(int $value): string
+    {
+        // Within 2**53 every integer is exact as a double and JavaScript
+        // prints it as plain digits, so skip the shortest-round-trip search
+        // that jsNumber() needs for fractions.
+        if ($value > -9007199254740992 && $value < 9007199254740992) {
+            return (string) $value;
+        }
+
+        // PHP_INT_MAX rounds up to 2**63, which does not fit back in an int,
+        // so that bound is checked before casting back.
+        $double = (float) $value;
+        $text = self::jsNumber($double);
+        $exact = $double < 9223372036854775808.0 && (int) $double === $value;
+        if (!$exact && $text !== (string) $value) {
+            throw new CanonicalJsonException(
+                "$value cannot be represented exactly as a JavaScript number - "
+                . 'the ledger would store a different value. Send it as a string.'
+            );
+        }
+
+        return $text;
     }
 
     /**
@@ -268,6 +292,19 @@ final class CanonicalJson
             $text = sprintf('%.' . $precision . 'e', $value);
             if ((float) $text === $value) {
                 break;
+            }
+            // At a power of two the doubles below are closer together than
+            // those above, so the nearest decimal can miss where the next one
+            // up round-trips. A last digit of 9 would carry into a shorter
+            // decimal, which an earlier pass has already tried.
+            $last = strpos($text, 'e') - 1;
+            if ($text[$last] !== '9') {
+                $up = $text;
+                $up[$last] = (string) ((int) $text[$last] + 1);
+                if ((float) $up === $value) {
+                    $text = $up;
+                    break;
+                }
             }
         }
 

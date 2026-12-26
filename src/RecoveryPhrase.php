@@ -52,7 +52,10 @@ final class RecoveryPhrase
      *
      * @throws \InvalidArgumentException if the phrase is not a valid mnemonic
      */
-    public static function toSeed(string $phrase, string $passphrase = ''): string
+    public static function toSeed(
+        #[\SensitiveParameter] string $phrase,
+        #[\SensitiveParameter] string $passphrase = ''
+    ): string
     {
         $normalised = self::validate($phrase);
 
@@ -73,7 +76,7 @@ final class RecoveryPhrase
      *
      * @throws \InvalidArgumentException if the type has no seed derivation
      */
-    public static function deriveSeed(KeyType $type, string $bip39Seed): string
+    public static function deriveSeed(KeyType $type, #[\SensitiveParameter] string $bip39Seed): string
     {
         if (strlen($bip39Seed) !== self::SEED_SIZE) {
             throw new \InvalidArgumentException(sprintf(
@@ -102,7 +105,7 @@ final class RecoveryPhrase
      * @throws \InvalidArgumentException
      * @return string the phrase, single-spaced and NFKD-normalised
      */
-    public static function validate(string $phrase): string
+    public static function validate(#[\SensitiveParameter] string $phrase): string
     {
         $normalised = self::normaliseUtf8($phrase);
         $words = preg_split('/\s+/u', trim($normalised), -1, PREG_SPLIT_NO_EMPTY) ?: [];
@@ -122,9 +125,8 @@ final class RecoveryPhrase
             $index = array_search($word, $list, true);
             if ($index === false) {
                 throw new \InvalidArgumentException(sprintf(
-                    'word %d ("%s") is not in the BIP-39 English wordlist',
-                    $position + 1,
-                    $word
+                    'word %d is not in the BIP-39 English wordlist',
+                    $position + 1
                 ));
             }
             $bits .= str_pad(decbin($index), 11, '0', STR_PAD_LEFT);
@@ -164,7 +166,7 @@ final class RecoveryPhrase
      * contain anything - but a passphrase that normalises differently derives
      * a different seed, so it is applied on both.
      */
-    private static function normaliseUtf8(string $value): string
+    private static function normaliseUtf8(#[\SensitiveParameter] string $value): string
     {
         if (class_exists(\Normalizer::class)) {
             $normalised = \Normalizer::normalize($value, \Normalizer::FORM_KD);

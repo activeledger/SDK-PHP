@@ -9,6 +9,9 @@ namespace Activeledger;
  */
 final class Client
 {
+    /** The largest reply body accepted, in bytes (32 MiB). */
+    private const MAX_REPLY_BYTES = 33554432;
+
     private readonly string $baseUrl;
     private readonly ?string $coreUrl;
 
@@ -52,7 +55,11 @@ final class Client
      * tampered body cannot be expressed through submit(), because the builder
      * would re-sign it into a valid transaction.
      *
-     * @throws \RuntimeException on a transport failure
+     * Redirects are not followed: a 3xx reply comes back as a response that
+     * is not committed. $baseUrl must be the node's own URL.
+     *
+     * @throws \RuntimeException on a transport failure, or a reply body
+     *         larger than 32 MiB
      */
     public function submitRaw(string $body): LedgerResponse
     {
@@ -61,15 +68,28 @@ final class Client
             throw new \RuntimeException('Could not initialise curl');
         }
 
+        $raw = '';
+        $tooLarge = false;
+
         curl_setopt_array($handle, [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $body,
             CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_TIMEOUT => $this->timeoutSeconds,
+            CURLOPT_WRITEFUNCTION => function ($_, string $chunk) use (&$raw, &$tooLarge): int {
+                if (strlen($raw) + strlen($chunk) > self::MAX_REPLY_BYTES) {
+                    $tooLarge = true;
+                    // Anything other than the chunk length aborts the transfer.
+                    return 0;
+                }
+                $raw .= $chunk;
+
+                return strlen($chunk);
+            },
         ]);
 
-        $raw = curl_exec($handle);
+        $ok = curl_exec($handle);
         $error = curl_error($handle);
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         // No curl_close(): the handle is an object freed by refcount, the
@@ -77,11 +97,18 @@ final class Client
         // deprecated from 8.5.
         unset($handle);
 
-        if ($raw === false) {
+        if ($tooLarge) {
+            throw new \RuntimeException(sprintf(
+                'Reply from %s is larger than the %d byte limit',
+                $this->baseUrl,
+                self::MAX_REPLY_BYTES
+            ));
+        }
+        if ($ok === false) {
             throw new \RuntimeException("Request to {$this->baseUrl} failed: $error");
         }
 
-        return new LedgerResponse((string) $raw, $status);
+        return new LedgerResponse($raw, $status);
     }
 
     /**
