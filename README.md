@@ -220,7 +220,7 @@ if (!$response->committed()) {
 }
 ```
 
-**Next release** (not in v2.5.1): the client URL must be the node's own URL,
+**From v2.6.0**: the client URL must be the node's own URL,
 because redirects are not followed: a 3xx reply is a response that is not
 committed. A reply may be up to 32 MiB; a larger one throws `RuntimeException`.
 
@@ -244,7 +244,7 @@ $verifier = KeyPair::fromPublicKeyBase64($publicKey);
 $verifier->verify($message, $signature);   // bool
 ```
 
-**Next release** (not in v2.5.1): `var_dump()` and `print_r()` of a key pair
+**From v2.6.0**: `var_dump()` and `print_r()` of a key pair
 show its type and public key only. Parameters that take a seed, private key or
 recovery phrase are marked `#[\SensitiveParameter]`, which PHP 8.2 and later
 apply to stack traces. A phrase with an unknown word is refused with the
@@ -280,7 +280,7 @@ ascending numeric order, then every other key in insertion order, at every
 level. `['b' => 1, '2' => 2]` is signed as `{"2":2,"b":1}`, because that is
 what the ledger re-stringifies.
 
-**Next release** (not in v2.5.0): `expire()` sets `$tx.$expire`: nodes refuse the transaction after that time,
+**From v2.5.1**: `expire()` sets `$tx.$expire`: nodes refuse the transaction after that time,
 and sending the same signed transaction again is refused with
 `Transaction Exists` rather than run twice. Set it on anything you might
 retry. `leader()` sets `$tx.$leader` to ask for leader mode, and
@@ -304,7 +304,7 @@ because no stream exists yet:
 $tx = Transaction::onboard($key);
 ```
 
-**Next release** (not in v2.5.1):
+**From v2.6.0**:
 
 - `build()` requires a contract that is not empty, and any `$stream` given in
   an input or output payload must be a string (`null` counts as not set).
