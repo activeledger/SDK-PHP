@@ -29,7 +29,7 @@
         "ext-curl": "*",
         "ext-json": "*",
         "ext-openssl": "*",
-        "paragonie/pqcrypto_compat": "^0.3"
+        "paragonie/pqcrypto_compat": "^0.3 || ^0.4"
     },
     "require-dev": {
         "phpunit/phpunit": "^10.5"
